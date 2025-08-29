@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <title>ZOKO AI — Key Generator</title>
+  <style>
+    :root {
+      --blanco: #ffffff;
+      --negro: #000000;
+      --gris-oscuro: #1a1a1a;
+      --negro-suave: #0f0f0f;
+
+      --texto: var(--blanco);
+      --fondo: var(--negro);
+      --borde: rgba(255,255,255,0.12);
+      --sombra: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1200px 800px at 70% 10%, var(--gris-oscuro), var(--negro-suave) 40%, var(--fondo) 80%);
+      color: var(--texto);
+    }
+
+    header {
+      position: fixed; top: 0; left: 0; right: 0; height: 64px;
+      display: flex; align-items: center; padding: 0 20px; z-index: 50;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.6), rgba(0,0,0,0));
+    }
+    .brand { font-weight: 800; font-size: 20px; }
+
+    .hero {
+      min-height: 100vh; display: grid; place-items: center; text-align: center;
+      padding: 20px;
+    }
+    .card {
+      width: min(600px, 95vw);
+      border: 1px solid var(--borde);
+      background: rgba(255,255,255,0.06);
+      box-shadow: var(--sombra);
+      border-radius: 22px;
+      padding: 40px;
+    }
+
+    .title {
+      font-size: 42px; font-weight: 900; margin-bottom: 16px;
+    }
+    .subtitle { font-size: 16px; margin-bottom: 20px; color: #ddd; }
+
+    .actions { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+    .btn {
+      background: var(--blanco); color: var(--negro);
+      font-weight: 800; padding: 14px 22px; border-radius: 14px;
+      cursor: pointer; border: none;
+      transition: transform .15s ease;
+    }
+    .btn:disabled { background: #444; color: #aaa; cursor: not-allowed; }
+
+    .key-output { width: 100%; padding: 12px; border-radius: 10px; border: none; text-align: center; font-weight: 700; font-size: 18px; }
+
+    .cooldown { margin-top: 10px; font-size: 14px; color: #ccc; }
+
+    footer { padding: 30px; text-align: center; color: #bdbdbd; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">ZOKO AI</div>
+  </header>
+
+  <main class="hero">
+    <section class="card">
+      <h1 class="title">Generar Key</h1>
+      <p class="subtitle">Obtén tu clave única. Solo puedes generar una cada 15 horas.</p>
+
+      <div class="actions">
+        <input id="keyOutput" class="key-output" type="text" readonly placeholder="Tu key aparecerá aquí..." />
+        <button id="generateBtn" class="btn">Generar Key</button>
+        <div id="cooldownMsg" class="cooldown"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    © <span id="year"></span> ZOKO AI — Todos los derechos reservados
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    const btn = document.getElementById('generateBtn');
+    const output = document.getElementById('keyOutput');
+    const cooldownMsg = document.getElementById('cooldownMsg');
+    const COOLDOWN_HOURS = 15;
+    const COOLDOWN_MS = COOLDOWN_HOURS * 60 * 60 * 1000;
+
+    function generateKey() {
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const numbers = "0123456789";
+      let pool = [];
+
+      // Garantizar 12 letras
+      for (let i = 0; i < 12; i++) {
+        pool.push(letters[Math.floor(Math.random() * letters.length)]);
+      }
+      // Garantizar 8 números
+      for (let i = 0; i < 8; i++) {
+        pool.push(numbers[Math.floor(Math.random() * numbers.length)]);
+      }
+      // Mezclar
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.join("");
+    }
+
+    function updateCooldown() {
+      const lastGen = localStorage.getItem('zoko_lastGen');
+      if (lastGen) {
+        const elapsed = Date.now() - parseInt(lastGen);
+        if (elapsed < COOLDOWN_MS) {
+          const remaining = COOLDOWN_MS - elapsed;
+          const hours = Math.floor(remaining / (1000*60*60));
+          const minutes = Math.floor((remaining % (1000*60*60)) / (1000*60));
+          btn.disabled = true;
+          cooldownMsg.textContent = `Espera ${hours}h ${minutes}m para generar otra key.`;
+          return;
+        }
+      }
+      btn.disabled = false;
+      cooldownMsg.textContent = "";
+    }
+
+    btn.addEventListener('click', () => {
+      const key = generateKey();
+      output.value = key;
+      localStorage.setItem('zoko_lastGen', Date.now().toString());
+      updateCooldown();
+    });
+
+    setInterval(updateCooldown, 60000); // actualizar cada minuto
+    updateCooldown();
+  </script>
+</body>
+</html>
